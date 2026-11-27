@@ -22,6 +22,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY vite.config.js ./
 COPY resources ./resources
+# Tailwind también revisa los modelos: ahí están las clases de color de los estados
+COPY app ./app
 # Tailwind también revisa las vistas de paginación que vienen en vendor
 COPY --from=vendor /app/vendor/laravel/framework/src/Illuminate/Pagination/resources/views ./vendor/laravel/framework/src/Illuminate/Pagination/resources/views
 RUN npm run build

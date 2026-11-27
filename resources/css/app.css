@@ -4,6 +4,8 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+/* Colores que vienen de los modelos (ej. Auditoria::accionColor, Venta::estadoColor) */
+@source '../../app/**/*.php';
 
 /* ══════════════════════════════════════════════════════════════════
    VARIANTES DE TEMA (claro/oscuro)

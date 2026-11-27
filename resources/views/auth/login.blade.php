@@ -3,7 +3,13 @@
 @section('title', 'Iniciar Sesión')
 
 @section('content')
-<div class="min-h-screen flex items-center justify-center bg-gray-50 px-4 sm:px-6 lg:px-8 py-12">
+<div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4 sm:px-6 lg:px-8 py-12">
+    <div class="max-w-md w-full mb-3">
+        <a href="{{ route('inicio') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-red-600 transition">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Volver al inicio
+        </a>
+    </div>
     <div class="max-w-md w-full bg-white rounded-xl shadow-lg overflow-hidden">
 
         <!-- Header con degradado y logo -->

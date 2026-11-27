@@ -61,9 +61,10 @@ class Auditoria extends Model
             'activado'    => 'bg-emerald-100 text-emerald-700',
             'desactivado' => 'bg-amber-100 text-amber-800',
             'eliminado'   => 'bg-red-100 text-red-700',
-            'login'       => 'bg-gray-700 text-white',
-            'logout'      => 'bg-gray-500 text-white',
-            default       => 'bg-gray-200 text-gray-700',
+            'login'       => 'bg-slate-100 text-slate-700',
+            'logout'      => 'bg-slate-100 text-slate-500',
+            'autorizacion' => 'bg-purple-100 text-purple-700',
+            default       => 'bg-gray-100 text-gray-700',
         };
     }
 
