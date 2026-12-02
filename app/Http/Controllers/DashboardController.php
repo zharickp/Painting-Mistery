@@ -12,7 +12,7 @@ use Illuminate\View\View;
  * Inicio del panel. Cada rol ve lo que le sirve:
  *  - Administrador: ventas, compras, la comparación por mes y los proveedores principales.
  *  - Gerente: ventas y compras del mes y del año, y la comparación por mes.
- *  - Asesor: solo ventas (las de hoy, las del mes, las pendientes y las últimas).
+ *  - Asesor: solo ventas (las de hoy, las del mes, los pagos por verificar y las últimas).
  */
 class DashboardController extends Controller
 {
@@ -30,6 +30,11 @@ class DashboardController extends Controller
         $anio      = now()->year;
 
         $datos = compact('esAdmin', 'esGerente', 'esAsesor', 'anio');
+
+        // Comprobantes que los clientes ya enviaron y nadie ha revisado.
+        if ($esAdmin || $esAsesor) {
+            $datos['porVerificar'] = Venta::porVerificar()->count();
+        }
 
         if ($esAdmin || $esGerente) {
             $datos += [
@@ -54,8 +59,7 @@ class DashboardController extends Controller
             $datos += [
                 'ventasHoy'       => E::ventasEntre(today(), today()->endOfDay()),
                 'ventasMes'       => E::ventasEntre(now()->startOfMonth(), now()->endOfMonth()),
-                'pendientes'      => Venta::where('estado', 'pendiente')->count(),
-                'ventasRecientes' => Venta::with('usuario')->latest('fecha')->limit(8)->get(),
+                'ventasRecientes' => Venta::with(['usuario', 'pago'])->latest('fecha')->limit(8)->get(),
             ];
         }
 

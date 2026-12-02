@@ -9,22 +9,27 @@ use App\Models\MetodoPago;
 use App\Models\Pago;
 use App\Models\TipoDocumento;
 use App\Models\Venta;
+use App\Models\VentaHistorial;
 use App\Services\AuditoriaService;
 use App\Services\InventarioService;
 use App\Services\OrdenEstadoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use DomainException;
 use Illuminate\Validation\Rule;
 
 /**
- * Compra en la tienda.
+ * Compra en la tienda (las inscripciones a cursos también terminan aquí).
  *
- *   1. mostrar()   datos del comprador + método de pago
- *   2. procesar()  crea la venta pendiente y su pago pendiente
- *   3. pago()      confirmación del pago
- *   4. pagar()     registra el pago y confirma la venta
- *   5. resultado() muestra cómo terminó la compra
+ *   1. mostrar()          datos del comprador + método de pago
+ *   2. procesar()         crea la solicitud del pedido (venta pendiente y su pago pendiente)
+ *   3. pago()             datos para transferir y formulario para subir el comprobante
+ *   4. subirComprobante() guarda el comprobante; la venta queda "En verificación"
+ *   5. resultado()        cómo va el pedido
+ *
+ * El cliente nunca aprueba su propio pago: lo aprueba o lo rechaza un Asesor o
+ * el Administrador desde el panel, después de revisar el comprobante.
  */
 class CheckoutController extends Controller
 {
@@ -151,6 +156,8 @@ class CheckoutController extends Controller
                 // La tabla `carrito` solo acepta 'activo' o 'finalizado' (CHECK).
                 $carrito->update(['estado' => 'finalizado']);
 
+                VentaHistorial::registrar($venta, 'creada', 'Pedido creado', auth()->user());
+
                 return $venta;
             });
         } catch (StockInsuficienteException $e) {
@@ -172,7 +179,7 @@ class CheckoutController extends Controller
         return redirect()->route('checkout.pago', $venta->numero_orden)->withCookie($this->cookieVaciarCarrito());
     }
 
-    /** Confirmación del pago. */
+    /** Datos para transferir y formulario para subir el comprobante. */
     public function pago(string $numeroOrden)
     {
         $venta = $this->ventaDelUsuario($numeroOrden);
@@ -183,10 +190,16 @@ class CheckoutController extends Controller
 
         $venta->load('pago.metodoPago');
 
-        return view('checkout.pago', compact('venta'));
+        return view('checkout.pago', [
+            'venta'          => $venta,
+            'numeroNegocio'  => self::NUMERO_PAGOS,
+        ]);
     }
 
-    public function pagar(string $numeroOrden)
+    /** Número del negocio al que el cliente transfiere (Nequi o Daviplata). */
+    public const NUMERO_PAGOS = '314 455 7602';
+
+    public function subirComprobante(Request $request, string $numeroOrden)
     {
         $venta = $this->ventaDelUsuario($numeroOrden);
 
@@ -194,12 +207,22 @@ class CheckoutController extends Controller
             return redirect()->route('checkout.resultado', $venta->numero_orden);
         }
 
-        // Integración con pasarela de pagos: alcance futuro. Cuando exista, aquí se
-        // envía el cobro y la venta se confirma o se cancela según su respuesta.
+        $request->validate([
+            'comprobante' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ], [
+            'comprobante.required' => 'Adjunta la foto o el PDF del comprobante.',
+            'comprobante.mimes'    => 'El comprobante debe ser una imagen (JPG, PNG o WEBP) o un PDF.',
+            'comprobante.max'      => 'El comprobante no puede pesar más de 5 MB.',
+            'comprobante.uploaded' => 'No se pudo subir el archivo. Intenta con uno más liviano.',
+        ]);
+
         try {
-            $this->estados->confirmarPago($venta, null, 'tienda');
-        } catch (StockInsuficienteException $e) {
+            $this->estados->registrarComprobante($venta, $request->file('comprobante'), $request->user());
+        } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('No se pudo guardar el comprobante: ' . $e->getMessage());
+            return back()->with('error', 'No se pudo guardar el comprobante. Inténtalo de nuevo.');
         }
 
         return redirect()->route('checkout.resultado', $venta->numero_orden);
@@ -208,7 +231,7 @@ class CheckoutController extends Controller
     public function resultado(string $numeroOrden)
     {
         $venta = $this->ventaDelUsuario($numeroOrden);
-        $venta->load(['detalleProductos.producto', 'detalleCursos.curso', 'pago.metodoPago']);
+        $venta->load(['detalleProductos.producto', 'detalleCursos.curso', 'pago.metodoPago', 'pago.revisadoPor']);
 
         return view('checkout.resultado', compact('venta'));
     }

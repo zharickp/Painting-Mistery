@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Comprobantes de pago que suben los clientes. No son públicos: solo se
+        // ven a través del sistema (el cliente dueño y el personal).
+        'comprobantes' => [
+            'driver' => 'local',
+            'root' => storage_path('app'),
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

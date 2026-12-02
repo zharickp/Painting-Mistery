@@ -32,6 +32,13 @@
     <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ ucfirst(now()->translatedFormat('l, d \d\e F \d\e Y')) }}</p>
 </div>
 
+@if ($esAdmin && ($porVerificar ?? 0) > 0)
+    <a href="{{ route('admin.ventas', ['estado' => 'verificar']) }}" class="mb-6 flex items-center gap-3 rounded-xl bg-sky-50 dark:bg-sky-900/20 px-4 py-3 text-sm text-sky-800 dark:text-sky-300 hover:bg-sky-100 transition">
+        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span><strong>{{ $porVerificar }}</strong> pago(s) por verificar. Ver →</span>
+    </a>
+@endif
+
 @if ($esAdmin || $esGerente)
 
     @php
@@ -135,7 +142,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de hoy', 'valor' => $pesos($ventasHoy['total']), 'detalle' => $ventasHoy['cantidad'] . ' venta(s) pagada(s)', 'color' => 'emerald', 'icono' => $iconos['dinero']])
         @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de ' . ucfirst(now()->translatedFormat('F')), 'valor' => $pesos($ventasMes['total']), 'detalle' => $ventasMes['cantidad'] . ' venta(s) pagada(s)', 'color' => 'red', 'icono' => $iconos['barras']])
-        @include('partials.tarjeta-dato', ['etiqueta' => 'Pendientes de pago', 'valor' => $pendientes, 'detalle' => 'órdenes por confirmar', 'color' => 'amber', 'icono' => $iconos['reloj'], 'enlace' => route('admin.ventas', ['estado' => 'pendiente'])])
+        @include('partials.tarjeta-dato', ['etiqueta' => 'Pagos por verificar', 'valor' => $porVerificar, 'detalle' => 'comprobantes sin revisar', 'color' => 'sky', 'icono' => $iconos['reloj'], 'enlace' => route('admin.ventas', ['estado' => 'verificar'])])
     </div>
 
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">

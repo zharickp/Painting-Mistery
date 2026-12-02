@@ -142,6 +142,10 @@ class Inscripcion extends Model
 
     public function estadoEtiqueta(): string
     {
+        if ($this->estado === 'pendiente' && $this->ventaActual()?->enVerificacion()) {
+            return 'En verificación';
+        }
+
         return match ($this->estado) {
             'pendiente'  => 'Pendiente de pago',
             'confirmada' => 'Inscrito',
@@ -153,6 +157,10 @@ class Inscripcion extends Model
 
     public function estadoColor(): string
     {
+        if ($this->estado === 'pendiente' && $this->ventaActual()?->enVerificacion()) {
+            return 'bg-sky-100 text-sky-700';
+        }
+
         return match ($this->estado) {
             'pendiente'  => 'bg-amber-100 text-amber-700',
             'confirmada' => 'bg-blue-100 text-blue-700',

@@ -1,5 +1,5 @@
 @extends('layouts.guest')
-@section('title', 'Resultado del pago')
+@section('title', 'Estado del pedido')
 
 @section('content')
 @include('partials.nav')
@@ -15,20 +15,36 @@
                 </svg>
             </div>
             <h1 class="text-2xl font-extrabold text-slate-800">¡Pago aprobado!</h1>
+            @if($venta->pago?->revisadoPor)
+                <p class="text-xs text-slate-400 mt-1">Verificado por {{ $venta->pago->revisadoPor->nombreCompleto() }} el {{ $venta->pago->fecha_revision?->format('d/m/Y h:i A') }}</p>
+            @endif
             @if($venta->detalleCursos->isNotEmpty())
                 <p class="text-sm text-slate-500 mt-1">Tu inscripción quedó confirmada. Te escribiremos para coordinar la llegada y el hospedaje.</p>
             @else
                 <p class="text-sm text-slate-500 mt-1">Tu compra quedó registrada. La encuentras en Mis compras.</p>
             @endif
+        @elseif($pending && $venta->enVerificacion())
+            <div class="mx-auto h-16 w-16 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center mb-4">
+                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-800">Recibimos tu comprobante</h1>
+            <p class="text-sm text-slate-500 mt-1">Un asesor lo va a revisar.</p>
         @elseif($pending)
             <div class="mx-auto h-16 w-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3"/>
                 </svg>
             </div>
-            <h1 class="text-2xl font-extrabold text-slate-800">Pago pendiente</h1>
-            <p class="text-sm text-slate-500 mt-1">La compra está creada pero todavía no se ha pagado.</p>
-            <a href="{{ route('checkout.pago', $venta->numero_orden) }}" class="inline-block mt-3 text-sm font-semibold text-red-600 hover:text-red-700">Ir a pagar →</a>
+            @if($venta->pago?->estado === 'rechazado')
+                <h1 class="text-2xl font-extrabold text-slate-800">Comprobante rechazado</h1>
+                <p class="text-sm text-slate-500 mt-1">{{ $venta->pago->motivo_rechazo }}</p>
+            @else
+                <h1 class="text-2xl font-extrabold text-slate-800">Falta el comprobante</h1>
+                <p class="text-sm text-slate-500 mt-1">Todavía no has enviado el comprobante de pago.</p>
+            @endif
+            <a href="{{ route('checkout.pago', $venta->numero_orden) }}" class="inline-block mt-3 text-sm font-semibold text-red-600 hover:text-red-700">Subir comprobante →</a>
         @else
             <div class="mx-auto h-16 w-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
@@ -36,7 +52,7 @@
                 </svg>
             </div>
             <h1 class="text-2xl font-extrabold text-slate-800">Pago no completado</h1>
-            <p class="text-sm text-slate-500 mt-1">El pago fue rechazado y la compra se canceló. Puedes volver a intentarlo desde la tienda.</p>
+            <p class="text-sm text-slate-500 mt-1">La compra se canceló. Puedes volver a intentarlo desde la tienda.</p>
         @endif
 
         <div class="mt-8 border-t border-slate-100 pt-6 grid grid-cols-2 gap-4 text-left text-sm">
@@ -49,7 +65,7 @@
                 <p class="text-slate-800">{{ $venta->pago?->metodoPago?->nombre ?? '—' }}</p>
             </div>
             <div>
-                <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Comprobante</p>
+                <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Referencia del pago</p>
                 <p class="font-mono text-xs text-slate-700 break-all">{{ $venta->pago?->numero_comprobante ?? '—' }}</p>
             </div>
             <div>

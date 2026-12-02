@@ -80,6 +80,10 @@ Route::middleware('auth')->group(function () {
 // ─── Rutas protegidas ─────────────────────────────────────────────────────────
 Route::middleware(['auth', 'email.verified'])->group(function () {
 
+    // Comprobante de pago que subió el cliente (lo ve el dueño de la compra y el personal).
+    Route::get('/comprobantes/{pago}', [\App\Http\Controllers\ComprobanteController::class, 'ver'])
+        ->whereNumber('pago')->name('comprobantes.ver');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ── Solo Administrador ────────────────────────────────────────────────────
@@ -147,7 +151,8 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
         Route::delete('cursos/fechas/{fecha}', [CursoController::class, 'quitarFecha'])->name('cursos.fechas.destroy');
         Route::put('inscripciones/{inscripcion}', [AdminInscripcionController::class, 'update'])->name('inscripciones.update');
 
-        Route::post('/ventas/{venta}/confirmar-pago', [AdminVentaController::class, 'confirmarPago'])->name('ventas.confirmar-pago');
+        Route::post('/ventas/{venta}/aprobar-pago',   [AdminVentaController::class, 'aprobarPago'])->name('ventas.aprobar-pago');
+        Route::post('/ventas/{venta}/rechazar-pago',  [AdminVentaController::class, 'rechazarPago'])->name('ventas.rechazar-pago');
         Route::post('/ventas/{venta}/cancelar',       [AdminVentaController::class, 'cancelar'])->name('ventas.cancelar');
 
         Route::post('/inventario/{inventario}/actualizar', [InventarioController::class, 'actualizar'])->name('inventario.actualizar');
@@ -200,7 +205,8 @@ Route::middleware(['auth', 'email.verified'])->group(function () {
         Route::get('/checkout',                        [CheckoutController::class, 'mostrar'])->name('checkout.mostrar');
         Route::post('/checkout',                       [CheckoutController::class, 'procesar'])->name('checkout.procesar');
         Route::get('/checkout/{numero}/pago',          [CheckoutController::class, 'pago'])->name('checkout.pago');
-        Route::post('/checkout/{numero}/pago',         [CheckoutController::class, 'pagar'])->name('checkout.pagar');
+        Route::post('/checkout/{numero}/comprobante',  [CheckoutController::class, 'subirComprobante'])
+            ->middleware('throttle:10,1')->name('checkout.comprobante');
         Route::get('/checkout/{numero}/resultado',     [CheckoutController::class, 'resultado'])->name('checkout.resultado');
 
         // Dashboard cliente

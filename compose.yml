@@ -25,6 +25,8 @@ services:
       - imagenes_productos:/var/www/html/public/images/productos
       - imagenes_banners:/var/www/html/public/images/banners
       - respaldos:/var/www/html/storage/app/backups
+      # Comprobantes de pago que suben los clientes (no son públicos).
+      - comprobantes:/var/www/html/storage/app/comprobantes
       - logs:/var/www/html/storage/logs
     networks:
       - default
@@ -49,6 +51,7 @@ volumes:
   imagenes_productos:
   imagenes_banners:
   respaldos:
+  comprobantes:
   logs:
 
 networks:

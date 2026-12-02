@@ -7,16 +7,23 @@ use App\Models\MetodoPago;
 use App\Models\Pago;
 use App\Models\Usuario;
 use App\Models\Venta;
+use App\Models\VentaHistorial;
+use DomainException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Único punto de cambio de estado de una venta.
  *
- *   pendiente -> pagada      (confirmarPago)
+ *   pendiente -> pendiente   (registrarComprobante: el cliente sube su comprobante)
+ *   pendiente -> pendiente   (rechazarPago: el comprobante no sirve, puede subir otro)
+ *   pendiente -> pagada      (confirmarPago: un Asesor o el Administrador lo aprueba)
  *   pendiente -> cancelada   (cancelar)
  *   pagada    -> cancelada   (cancelar: devuelve el stock)
  *
- * Cada intento de pago queda en la tabla `pago`.
+ * Cada intento de pago queda en la tabla `pago` con su comprobante y quién lo
+ * revisó. Cada paso queda además en `venta_historial` (la traza de la venta).
  * Inventario: las unidades se apartan (se descuentan) al crear la orden en el
  * checkout, así nadie más puede comprarlas mientras el cliente paga. Al
  * cancelar (a mano o porque venció) se devuelven. venta.inventario_descontado
@@ -61,8 +68,11 @@ class OrdenEstadoService
                 InventarioService::descontar(InventarioService::cantidadesDe($venta));
             }
 
-            $pago->estado     = 'aprobado';
-            $pago->fecha_pago = now();
+            $pago->estado         = 'aprobado';
+            $pago->fecha_pago     = now();
+            $pago->revisado_por   = $actor?->id;
+            $pago->fecha_revision = now();
+            $pago->motivo_rechazo = null;
             $pago->save();
 
             // Sin eventos: la auditoría de este cambio se registra abajo con más detalle.
@@ -78,6 +88,8 @@ class OrdenEstadoService
             // Las inscripciones a los cursos de esta venta quedan confirmadas.
             Inscripcion::whereKey($this->inscripcionesDe($venta)->where('estado', 'pendiente')->modelKeys())
                 ->update(['estado' => 'confirmada', 'updated_at' => now()]);
+
+            VentaHistorial::registrar($venta, 'aprobado', 'Pago aprobado', $actor);
         });
 
         $this->auditar($venta, 'pendiente', 'pagada', $origen, $actor, null);
@@ -117,11 +129,105 @@ class OrdenEstadoService
 
             Inscripcion::whereKey($this->inscripcionesDe($venta)->whereIn('estado', ['pendiente', 'confirmada'])->modelKeys())
                 ->update(['estado' => 'cancelada', 'updated_at' => now()]);
+
+            VentaHistorial::registrar($venta, 'cancelada', 'Venta cancelada' . ($motivo ? ": {$motivo}" : ''), $actor);
         });
 
         $this->auditar($venta, $anterior, 'cancelada', $origen, $actor, $motivo);
 
         return true;
+    }
+
+    /**
+     * El cliente sube el comprobante de su transferencia. La venta sigue
+     * pendiente hasta que alguien del negocio lo revise. Si ya había un
+     * comprobante esperando revisión, se reemplaza; si el anterior fue
+     * rechazado, se abre un intento de pago nuevo (el rechazado queda guardado).
+     */
+    public function registrarComprobante(Venta $venta, UploadedFile $archivo, Usuario $cliente): Pago
+    {
+        if ($venta->estado !== 'pendiente') {
+            throw new DomainException('Esta compra ya no está pendiente de pago.');
+        }
+
+        $nombre = $venta->numero_orden . '-' . now()->format('YmdHis') . '-' . Str::lower(Str::random(6))
+            . '.' . strtolower($archivo->getClientOriginalExtension() ?: $archivo->extension());
+        $ruta = $archivo->storeAs(Pago::CARPETA_COMPROBANTES, $nombre, ['disk' => 'comprobantes']);
+
+        $pago = DB::transaction(function () use ($venta, $ruta, $cliente) {
+            $anterior = $venta->pagos()->latest('id')->first();
+            $pago     = $anterior && $anterior->estado === 'pendiente' ? $anterior : null;
+            $reemplaza = $pago?->tieneComprobante();
+
+            if (! $pago) {
+                $pago = new Pago([
+                    'venta_id'           => $venta->id,
+                    'metodo_pago_id'     => $anterior?->metodo_pago_id
+                        ?? MetodoPago::where('estado', true)->orderBy('id')->value('id'),
+                    'numero_comprobante' => $this->nuevoComprobante($venta),
+                    'valor'              => $venta->total,
+                    'estado'             => 'pendiente',
+                ]);
+            }
+
+            $viejo = $pago->comprobante_ruta;
+            $pago->comprobante_ruta      = $ruta;
+            $pago->comprobante_subido_en = now();
+            $pago->save();
+
+            // El que reemplazó (sin haber sido revisado) ya no sirve.
+            if ($viejo) {
+                @unlink(storage_path('app/' . $viejo));
+            }
+
+            VentaHistorial::registrar($venta, 'comprobante', $reemplaza ? 'Cambió el comprobante' : 'Envió el comprobante', $cliente);
+
+            return $pago;
+        });
+
+        AuditoriaService::registrar([
+            'accion'            => 'actualizado',
+            'modulo'            => 'Venta',
+            'registro_afectado' => $venta->id,
+            'nombre_registro'   => $venta->numero_orden,
+            'descripcion'       => "El cliente subió el comprobante de pago de la venta {$venta->numero_orden}",
+        ]);
+
+        return $pago;
+    }
+
+    /**
+     * El comprobante no corresponde (valor distinto, no llegó la plata, imagen
+     * ilegible...). La venta sigue pendiente para que el cliente suba otro.
+     */
+    public function rechazarPago(Venta $venta, Usuario $actor, string $motivo): void
+    {
+        $pago = $venta->pago()->first();
+
+        if ($venta->estado !== 'pendiente' || ! $pago?->esperandoRevision()) {
+            throw new DomainException('Esta venta no tiene un comprobante esperando revisión.');
+        }
+
+        DB::transaction(function () use ($venta, $pago, $actor, $motivo) {
+            $pago->update([
+                'estado'         => 'rechazado',
+                'revisado_por'   => $actor->id,
+                'fecha_revision' => now(),
+                'motivo_rechazo' => mb_substr($motivo, 0, 255),
+            ]);
+
+            VentaHistorial::registrar($venta, 'rechazado', "Comprobante rechazado: {$motivo}", $actor);
+        });
+
+        AuditoriaService::registrar([
+            'accion'             => 'actualizado',
+            'modulo'             => 'Venta',
+            'registro_afectado'  => $venta->id,
+            'nombre_registro'    => $venta->numero_orden,
+            'descripcion'        => "Rechazó el comprobante de pago de la venta {$venta->numero_orden}. Motivo: {$motivo}",
+            'valores_anteriores' => ['pago' => 'pendiente'],
+            'valores_nuevos'     => ['pago' => 'rechazado', 'motivo' => $motivo],
+        ]);
     }
 
     /**

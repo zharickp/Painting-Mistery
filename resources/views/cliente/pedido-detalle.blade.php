@@ -49,12 +49,24 @@
             </p>
         </div>
     @elseif($venta->estado === 'pendiente')
-        <div class="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-900">
-            <p><span class="font-bold">Pendiente de pago.</span> Si no se paga en 24 horas, se cancela automáticamente.</p>
+        @php
+            $enRevision = $pago?->esperandoRevision();
+            $rechazado  = $pago?->estado === 'rechazado';
+        @endphp
+        <div class="mb-6 {{ $enRevision ? 'bg-sky-50 border-sky-200 text-sky-900' : ($rechazado ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900') }} border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p>
+                @if($enRevision)
+                    <span class="font-bold">Comprobante en revisión.</span>
+                @elseif($rechazado)
+                    <span class="font-bold">Comprobante rechazado:</span> {{ rtrim($pago->motivo_rechazo, '. ') }}. Sube uno nuevo.
+                @else
+                    <span class="font-bold">Falta el comprobante de pago.</span> Tienes 24 horas para enviarlo.
+                @endif
+            </p>
             <div class="flex items-center gap-2">
                 @if($compra)
                 <a href="{{ route('checkout.pago', $venta->numero_orden) }}"
-                   class="text-xs font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">Pagar ahora</a>
+                   class="text-xs font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">{{ $enRevision ? 'Cambiar comprobante' : 'Subir comprobante' }}</a>
                 @endif
                 <form method="POST" action="{{ route('mi-cuenta.pedido.cancelar', $venta->id) }}" onsubmit="return confirm('¿Cancelar esta compra? Seguirá apareciendo en tu historial como cancelada.')">
                     @csrf
@@ -106,6 +118,8 @@
                 </div>
             </div>
 
+            @include('partials.historial-venta', ['venta' => $venta])
+
             @if($compra)
             <div class="bg-white border border-slate-200 rounded-2xl p-6">
                 <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4">Datos del comprador</h2>
@@ -137,14 +151,30 @@
                         <span class="text-slate-800">{{ $pago->metodoPago?->nombre ?? '—' }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Comprobante:</span>
+                        <span>Referencia:</span>
                         <span class="font-mono text-slate-800 text-[10px] break-all">{{ $pago->numero_comprobante }}</span>
                     </div>
+                    <div class="flex justify-between">
+                        <span>Pago:</span>
+                        <span class="text-slate-800">{{ $pago->estadoEtiqueta() }}</span>
+                    </div>
+                    @if($pago->tieneComprobante())
+                        <div class="flex justify-between">
+                            <span>Comprobante:</span>
+                            <a href="{{ route('comprobantes.ver', $pago->id) }}" target="_blank" class="font-semibold text-red-600 hover:text-red-700">Ver</a>
+                        </div>
+                    @endif
                     @if($pago->estado === 'aprobado' && $pago->fecha_pago)
                         <div class="flex justify-between">
                             <span>Pagada:</span>
                             <span class="text-slate-800">{{ $pago->fecha_pago->format('d/m/Y H:i') }}</span>
                         </div>
+                        @if($pago->revisadoPor)
+                            <div class="flex justify-between gap-3">
+                                <span>Verificó:</span>
+                                <span class="text-slate-800 text-right">{{ $pago->revisadoPor->nombreCompleto() }}</span>
+                            </div>
+                        @endif
                     @endif
                 </div>
                 @endif

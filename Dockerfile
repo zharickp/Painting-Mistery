@@ -71,7 +71,7 @@ COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
 
 # Carpetas donde Laravel escribe (logs, caché, vistas, copias, fotos)
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views \
-             storage/logs storage/app/backups bootstrap/cache \
+             storage/logs storage/app/backups storage/app/comprobantes bootstrap/cache \
              public/images/productos public/images/banners \
  && chown -R www-data:www-data storage bootstrap/cache public/images \
  && chmod -R ug+rwX storage bootstrap/cache public/images \

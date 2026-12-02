@@ -86,6 +86,12 @@ class Venta extends Model
         return $this->belongsTo(Usuario::class, 'confirmado_por');
     }
 
+    /** Traza de la venta, del paso más antiguo al más reciente. */
+    public function historial()
+    {
+        return $this->hasMany(VentaHistorial::class)->orderBy('created_at')->orderBy('id');
+    }
+
     // ─── Estado de la orden (fuente única: venta.estado) ───────
 
     public const ESTADOS_ORDEN = [
@@ -113,14 +119,39 @@ class Venta extends Model
             ->whereRaw(self::FECHA_PAGO_SQL . ' BETWEEN ? AND ?', [$desde, $hasta]);
     }
 
+    /**
+     * Pendiente con el comprobante ya enviado: falta que un Asesor o el
+     * Administrador lo revise.
+     */
+    public function enVerificacion(): bool
+    {
+        return $this->estado === 'pendiente' && (bool) $this->pago?->esperandoRevision();
+    }
+
+    /** Ventas pendientes cuyo último pago tiene comprobante sin revisar. */
+    public function scopePorVerificar($query)
+    {
+        return $query->where('estado', 'pendiente')->whereHas('pagos', fn ($p) => $p
+            ->where('estado', 'pendiente')
+            ->whereNotNull('comprobante_ruta'));
+    }
+
     public function estadoEtiqueta(): string
     {
+        if ($this->estado === 'pendiente') {
+            return $this->enVerificacion() ? 'En verificación' : 'Pendiente de pago';
+        }
+
         return self::ESTADOS_ORDEN[$this->estado] ?? ucfirst((string) $this->estado);
     }
 
-    /** Amarillo = pendiente, verde = pagada, rojo = cancelada (siempre acompañado del texto). */
+    /** Amarillo = falta el pago, azul = en verificación, verde = pagada, rojo = cancelada (siempre con el texto). */
     public function estadoColor(): string
     {
+        if ($this->enVerificacion()) {
+            return 'bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400';
+        }
+
         return match ($this->estado) {
             'pagada'    => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
             'cancelada' => 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
@@ -130,6 +161,10 @@ class Venta extends Model
 
     public function estadoPunto(): string
     {
+        if ($this->enVerificacion()) {
+            return 'bg-sky-500';
+        }
+
         return match ($this->estado) {
             'pagada'    => 'bg-emerald-500',
             'cancelada' => 'bg-rose-500',

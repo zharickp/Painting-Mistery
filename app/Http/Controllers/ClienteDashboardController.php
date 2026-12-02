@@ -19,7 +19,7 @@ class ClienteDashboardController extends Controller
     {
         $userId = auth()->id();
 
-        $ventas = Venta::where('usuario_id', $userId)
+        $ventas = Venta::with('pago')->where('usuario_id', $userId)
             ->orderByDesc('fecha')
             ->limit(5)
             ->get();
@@ -53,7 +53,7 @@ class ClienteDashboardController extends Controller
 
     public function pedidos(): View
     {
-        $ventas = Venta::where('usuario_id', auth()->id())
+        $ventas = Venta::with('pago')->where('usuario_id', auth()->id())
             ->orderByDesc('fecha')
             ->paginate(10);
 
@@ -62,7 +62,7 @@ class ClienteDashboardController extends Controller
 
     public function pedido(int $ventaId): View
     {
-        $venta = Venta::with(['detalleProductos.producto', 'detalleCursos.curso', 'pago.metodoPago'])
+        $venta = Venta::with(['detalleProductos.producto', 'detalleCursos.curso', 'pago.metodoPago', 'pago.revisadoPor', 'historial'])
             ->where('id', $ventaId)
             ->where('usuario_id', auth()->id())
             ->firstOrFail();
@@ -76,7 +76,7 @@ class ClienteDashboardController extends Controller
      */
     public function ordenVenta(int $ventaId): View
     {
-        $venta = Venta::with(['usuario', 'detalleProductos.producto', 'detalleCursos.curso', 'pago.metodoPago'])
+        $venta = Venta::with(['usuario', 'detalleProductos.producto', 'detalleCursos.curso', 'pago.metodoPago', 'pago.revisadoPor', 'historial'])
             ->where('id', $ventaId)
             ->where('usuario_id', auth()->id())
             ->firstOrFail();

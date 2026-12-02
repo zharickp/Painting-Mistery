@@ -5,6 +5,7 @@
 @php
     $tabs = [
         [null,        'Todas',      $conteos->sum()],
+        ['verificar', 'Por verificar', $porVerificar],
         ['pendiente', 'Pendientes', $conteos['pendiente'] ?? 0],
         ['pagada',    'Pagadas',    $conteos['pagada'] ?? 0],
         ['cancelada', 'Canceladas', $conteos['cancelada'] ?? 0],

@@ -112,8 +112,8 @@
                         @if($activa)
                             <div class="rounded-xl px-4 py-3 flex items-center justify-between bg-gray-50 border border-gray-100">
                                 <span class="px-2.5 py-1 text-xs rounded-full font-semibold {{ $ins->estadoColor() }}">{{ $ins->estadoEtiqueta() }}</span>
-                                @if($ins->estado === 'pendiente' && $ins->venta?->estado === 'pendiente')
-                                    <a href="{{ route('checkout.pago', $ins->venta->numero_orden) }}" class="text-sm font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">Pagar ahora</a>
+                                @if($ins->estado === 'pendiente' && $ins->venta?->estado === 'pendiente' && ! $ins->venta->enVerificacion())
+                                    <a href="{{ route('checkout.pago', $ins->venta->numero_orden) }}" class="text-sm font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">Subir comprobante</a>
                                 @else
                                     <a href="{{ route('mi-cuenta.cursos') }}" class="text-sm font-semibold text-red-600">Ver mi inscripción →</a>
                                 @endif

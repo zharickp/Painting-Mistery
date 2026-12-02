@@ -76,8 +76,8 @@
     <div class="seccion">
         <p class="seccion-titulo">Qué sigue</p>
         <ol class="pasos">
-            <li><span class="n">1</span><span>Si aún no has pagado, paga tu inscripción desde "Mis cursos". El cupo se aparta 24 horas.</span></li>
-            <li><span class="n">2</span><span>Con el pago aprobado, tu inscripción queda confirmada.</span></li>
+            <li><span class="n">1</span><span>Si aún no has enviado el comprobante de pago, súbelo desde "Mis cursos". El cupo se aparta 24 horas.</span></li>
+            <li><span class="n">2</span><span>Cuando un asesor apruebe el pago, tu inscripción queda confirmada.</span></li>
             <li><span class="n">3</span><span>Te escribimos al <strong>+57 314 455 7602</strong> para cuadrar la llegada y, si vienes de otra ciudad, el hospedaje.</span></li>
         </ol>
     </div>

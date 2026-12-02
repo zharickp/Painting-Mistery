@@ -10,6 +10,7 @@ use App\Models\Inscripcion;
 use App\Models\Pago;
 use App\Models\Usuario;
 use App\Models\Venta;
+use App\Models\VentaHistorial;
 use App\Services\AuditoriaService;
 use App\Services\OrdenEstadoService;
 use Illuminate\Http\RedirectResponse;
@@ -146,7 +147,11 @@ class InscripcionController extends Controller
                 $datos = ['estado' => 'pendiente', 'curso_fecha_id' => $fecha->id, 'indicaciones' => null];
                 $reserva
                     ? $reserva->update($datos)
-                    : Inscripcion::create($datos + ['usuario_id' => $usuario->id]);                return $venta;
+                    : Inscripcion::create($datos + ['usuario_id' => $usuario->id]);
+
+                VentaHistorial::registrar($venta, 'creada', "Inscripción al curso {$curso->nombre}", $usuario);
+
+                return $venta;
             });
         } catch (\Throwable $e) {
             Log::error('Inscripción falló: ' . $e->getMessage());

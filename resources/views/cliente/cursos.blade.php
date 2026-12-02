@@ -37,10 +37,17 @@
                         @if($ins->curso->incluye_certificado ?? true)<p class="text-green-700">Recibirás certificado al finalizar.</p>@endif
                     </div>
                 @elseif($ins->estado === 'pendiente' && $ins->venta?->estado === 'pendiente')
-                    <div class="text-xs text-amber-800 bg-amber-50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-                        <p>Pendiente de pago{{ $ins->fechaTexto() ? ' · ' . $ins->fechaTexto() : '' }}. Tu cupo está apartado 24 horas.</p>
-                        <a href="{{ route('checkout.pago', $ins->venta->numero_orden) }}" class="font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg">Pagar ahora</a>
-                    </div>
+                    @if($ins->venta->enVerificacion())
+                        <div class="text-xs text-sky-800 bg-sky-50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                            <p>Comprobante en revisión{{ $ins->fechaTexto() ? ' · ' . $ins->fechaTexto() : '' }}.</p>
+                            <a href="{{ route('checkout.pago', $ins->venta->numero_orden) }}" class="font-bold text-sky-700 border border-sky-200 hover:bg-sky-100 px-3 py-1.5 rounded-lg">Cambiar comprobante</a>
+                        </div>
+                    @else
+                        <div class="text-xs text-amber-800 bg-amber-50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                            <p>{{ $ins->venta->pago?->estado === 'rechazado' ? 'Comprobante rechazado: ' . $ins->venta->pago->motivo_rechazo : 'Falta el comprobante de pago' }}{{ $ins->fechaTexto() ? ' · ' . $ins->fechaTexto() : '' }}. Tu cupo está apartado 24 horas.</p>
+                            <a href="{{ route('checkout.pago', $ins->venta->numero_orden) }}" class="font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg">Subir comprobante</a>
+                        </div>
+                    @endif
                 @elseif($ins->esReservaAntigua())
                     <div class="text-xs text-amber-800 bg-amber-50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
                         <p>Esta reserva aún no tiene pago. Elige la fecha y paga para quedar inscrito.</p>

@@ -16,7 +16,7 @@
 @section('numero', $venta->numero_orden)
 @section('fecha', $venta->fecha?->format('d/m/Y h:i A'))
 @section('estado')
-    <span class="estado {{ $claseEstado }}">{{ $venta->estado === 'pagada' ? 'Pagada' : $venta->estadoEtiqueta() }}</span>
+    <span class="estado {{ $venta->enVerificacion() ? 'azul' : $claseEstado }}">{{ $venta->estadoEtiqueta() }}</span>
 @endsection
 @if ($venta->estado === 'cancelada')
     @section('sello', 'CANCELADA')
@@ -36,8 +36,11 @@
             <h3>Pago</h3>
             <p><strong>Método:</strong> {{ $pago?->metodoPago?->nombre ?? '—' }}</p>
             <p><strong>Estado:</strong> {{ $pago?->estadoEtiqueta() ?? 'Sin registro' }}@if ($pago?->estado === 'aprobado' && $pago->fecha_pago) · {{ $pago->fecha_pago->format('d/m/Y h:i A') }}@endif</p>
+            @if ($pago?->revisadoPor)
+                <p><strong>{{ $pago->estado === 'aprobado' ? 'Verificado por' : 'Revisado por' }}:</strong> {{ $pago->revisadoPor->nombreCompleto() }} · {{ $pago->fecha_revision?->format('d/m/Y h:i A') }}</p>
+            @endif
             @if ($pago)
-                <p class="suave">Comprobante: {{ $pago->numero_comprobante }}</p>
+                <p class="suave">Referencia: {{ $pago->numero_comprobante }}</p>
             @endif
         </div>
     </div>
@@ -85,7 +88,27 @@
         </div>
     @elseif ($venta->estado === 'pendiente')
         <div class="nota" style="border-left-color:#d97706;color:#92400e;background:#fffbeb">
-            El pago de esta orden está pendiente. Este documento no acredita el pago.
+            {{ $venta->enVerificacion() ? 'El comprobante de pago está en verificación.' : 'El pago de esta orden está pendiente.' }} Este documento no acredita el pago.
+        </div>
+    @endif
+
+    @if ($venta->historial->isNotEmpty())
+        <div class="seccion">
+            <p class="seccion-titulo">Historial de la venta</p>
+            <table>
+                <thead>
+                    <tr><th>Fecha</th><th>Qué pasó</th><th>Quién</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($venta->historial as $h)
+                        <tr>
+                            <td class="num">{{ $h->created_at?->format('d/m/Y h:i A') }}</td>
+                            <td>{{ $h->descripcion }}</td>
+                            <td>{{ $h->responsable() }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
     @endif
 

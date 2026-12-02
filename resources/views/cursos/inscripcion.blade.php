@@ -65,7 +65,7 @@
                 <button class="w-full bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl py-3 text-sm transition mt-4">
                     Inscribirme y pagar ${{ number_format($curso->precio, 0, ',', '.') }}
                 </button>
-                <p class="text-xs text-gray-500 text-center mt-3">El curso se paga completo. Tu cupo queda apartado 24 horas mientras haces el pago.</p>
+                <p class="text-xs text-gray-500 text-center mt-3">El curso se paga completo. Tu cupo queda apartado 24 horas mientras envías el comprobante de pago.</p>
             </div>
         </form>
     </div>
