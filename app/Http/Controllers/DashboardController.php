@@ -35,6 +35,9 @@ class DashboardController extends Controller
         if ($esAdmin || $esAsesor) {
             $datos['porVerificar'] = Venta::porVerificar()->count();
         }
+        if ($esAsesor) {
+            $datos['listaPorVerificar'] = Venta::porVerificar()->with(['usuario', 'pago'])->oldest('fecha')->limit(6)->get();
+        }
 
         if ($esAdmin || $esGerente) {
             $datos += [

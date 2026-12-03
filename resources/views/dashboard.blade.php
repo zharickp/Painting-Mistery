@@ -3,119 +3,75 @@
 @section('title', 'Inicio')
 
 @php
-    $pesos = fn ($v) => '$' . number_format($v, 0, ',', '.');
-    $iconos = [
-        'dinero'     => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-        'barras'     => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-        'tendencia'  => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6',
-        'caja'       => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10',
-        'alerta'     => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
-        'reloj'      => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-    ];
+    $pesos  = fn ($v) => '$' . number_format($v, 0, ',', '.');
+    $contar = fn ($n, $uno, $varios) => $n . ' ' . ($n == 1 ? $uno : $varios);
+    $mesTexto = now()->translatedFormat('F');
 @endphp
 
 @section('content')
 
-{{-- Cabecera --}}
-<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-    <div class="flex items-center gap-3">
-        <div class="h-12 w-12 rounded-2xl bg-gradient-to-tr from-red-600 to-red-800 flex items-center justify-center text-white shadow-lg shadow-red-950/20 shrink-0">
-            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
-            </svg>
-        </div>
-        <div>
-            <h1 class="text-2xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">Inicio</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hola, {{ auth()->user()->primer_nombre }}</p>
-        </div>
-    </div>
-    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ ucfirst(now()->translatedFormat('l, d \d\e F \d\e Y')) }}</p>
+<div class="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+    <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Inicio</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ ucfirst(now()->translatedFormat('l j \d\e F')) }}</p>
 </div>
 
+{{-- Avisos: solo salen cuando hay algo que hacer --}}
 @if ($esAdmin && ($porVerificar ?? 0) > 0)
-    <a href="{{ route('admin.ventas', ['estado' => 'verificar']) }}" class="mb-6 flex items-center gap-3 rounded-xl bg-sky-50 dark:bg-sky-900/20 px-4 py-3 text-sm text-sky-800 dark:text-sky-300 hover:bg-sky-100 transition">
-        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span><strong>{{ $porVerificar }}</strong> pago(s) por verificar. Ver →</span>
+    <a href="{{ route('admin.ventas', ['estado' => 'verificar']) }}" class="mb-3 block rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-900/20 dark:border-sky-900 px-4 py-2.5 text-sm text-sky-800 dark:text-sky-300 hover:bg-sky-100 transition">
+        {{ $contar($porVerificar, 'pago por verificar', 'pagos por verificar') }} · <span class="font-semibold underline">Revisar</span>
+    </a>
+@endif
+@if (($esAdmin || $esGerente) && $stockBajo > 0)
+    <a href="{{ route('admin.inventario') }}" class="mb-3 block rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-900 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300 hover:bg-amber-100 transition">
+        {{ $contar($stockBajo, 'producto con stock bajo', 'productos con stock bajo') }} · <span class="font-semibold underline">Ver inventario</span>
     </a>
 @endif
 
 @if ($esAdmin || $esGerente)
 
     @php
-        $mesTexto = ucfirst(now()->translatedFormat('F'));
         $diferenciaAnio = $ventasAnio['total'] - $comprasAnio['total'];
+        $cifras = $esAdmin
+            ? [
+                ['Ventas de hoy', $pesos($ventasHoy['total']), $contar($ventasHoy['cantidad'], 'venta', 'ventas'), route('admin.ventas')],
+                ['Ventas de ' . $mesTexto, $pesos($ventasMes['total']), $contar($ventasMes['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
+                ['Ventas de ' . $anio, $pesos($ventasAnio['total']), $contar($ventasAnio['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
+                ['Compras de ' . $anio, $pesos($comprasAnio['total']), $contar($comprasAnio['cantidad'], 'compra', 'compras'), route('admin.reportes.compras')],
+            ]
+            : [
+                ['Ventas de ' . $mesTexto, $pesos($ventasMes['total']), $contar($ventasMes['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
+                ['Ventas de ' . $anio, $pesos($ventasAnio['total']), $contar($ventasAnio['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
+                ['Compras de ' . $mesTexto, $pesos($comprasMes['total']), $contar($comprasMes['cantidad'], 'compra', 'compras'), route('admin.compras.index')],
+                ['Compras de ' . $anio, $pesos($comprasAnio['total']), $contar($comprasAnio['cantidad'], 'compra', 'compras'), route('admin.reportes.compras')],
+            ];
     @endphp
 
-    @if ($esAdmin)
-        {{-- Ventas --}}
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Ventas</p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de hoy', 'valor' => $pesos($ventasHoy['total']), 'detalle' => $ventasHoy['cantidad'] . ' venta(s) pagada(s)', 'color' => 'emerald', 'icono' => $iconos['dinero'], 'enlace' => route('admin.ventas')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de ' . $mesTexto, 'valor' => $pesos($ventasMes['total']), 'detalle' => $ventasMes['cantidad'] . ' venta(s) pagada(s)', 'color' => 'red', 'icono' => $iconos['barras'], 'enlace' => route('admin.reportes')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de ' . $anio, 'valor' => $pesos($ventasAnio['total']), 'detalle' => $ventasAnio['cantidad'] . ' venta(s) pagada(s)', 'color' => 'violet', 'icono' => $iconos['tendencia'], 'enlace' => route('admin.reportes')])
-        </div>
+    @include('partials.cifras-inicio', ['cifras' => $cifras])
 
-        {{-- Compras --}}
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Compras a proveedores</p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Compras de ' . $mesTexto, 'valor' => $pesos($comprasMes['total']), 'detalle' => $comprasMes['cantidad'] . ' compra(s)', 'color' => 'slate', 'icono' => $iconos['caja'], 'enlace' => route('admin.compras.index')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Compras de ' . $anio, 'valor' => $pesos($comprasAnio['total']), 'detalle' => $comprasAnio['cantidad'] . ' compra(s)', 'color' => 'indigo', 'icono' => $iconos['tendencia'], 'enlace' => route('admin.reportes.compras')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Productos con stock bajo', 'valor' => $stockBajo, 'detalle' => $stockBajo > 0 ? 'Conviene revisar el inventario' : 'Todo el inventario está bien', 'color' => $stockBajo > 0 ? 'amber' : 'emerald', 'icono' => $iconos['alerta'], 'enlace' => route('admin.inventario')])
-        </div>
-    @else
-        {{-- Gerente: ventas y compras del mes y del año --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de ' . $mesTexto, 'valor' => $pesos($ventasMes['total']), 'detalle' => $ventasMes['cantidad'] . ' venta(s) pagada(s)', 'color' => 'red', 'icono' => $iconos['barras'], 'enlace' => route('admin.reportes')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de ' . $anio, 'valor' => $pesos($ventasAnio['total']), 'detalle' => $ventasAnio['cantidad'] . ' venta(s) pagada(s)', 'color' => 'violet', 'icono' => $iconos['tendencia'], 'enlace' => route('admin.reportes')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Compras de ' . $mesTexto, 'valor' => $pesos($comprasMes['total']), 'detalle' => $comprasMes['cantidad'] . ' compra(s)', 'color' => 'slate', 'icono' => $iconos['caja'], 'enlace' => route('admin.compras.index')])
-            @include('partials.tarjeta-dato', ['etiqueta' => 'Compras de ' . $anio, 'valor' => $pesos($comprasAnio['total']), 'detalle' => $comprasAnio['cantidad'] . ' compra(s)', 'color' => 'indigo', 'icono' => $iconos['tendencia'], 'enlace' => route('admin.reportes.compras')])
-        </div>
-        @if ($stockBajo > 0)
-            <a href="{{ route('admin.inventario') }}" class="mb-6 flex items-center gap-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-300 hover:bg-amber-100 transition">
-                <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconos['alerta'] }}"/></svg>
-                <span><strong>{{ $stockBajo }}</strong> producto(s) con stock bajo. Ver inventario →</span>
-            </a>
-        @endif
-    @endif
-
-    {{-- Comparación por mes --}}
     <div class="grid grid-cols-1 {{ $esAdmin ? 'lg:grid-cols-3' : '' }} gap-6 mb-6">
-        <div class="{{ $esAdmin ? 'lg:col-span-2' : '' }} bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs">
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
-                <div>
-                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Ventas y compras por mes</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Año {{ $anio }}</p>
-                </div>
-                <div class="text-right">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Diferencia del año</p>
-                    <p class="text-lg font-black {{ $diferenciaAnio >= 0 ? 'text-emerald-600' : 'text-rose-600' }}">{{ $diferenciaAnio < 0 ? '-' : '' }}{{ $pesos(abs($diferenciaAnio)) }}</p>
-                </div>
+        <div class="{{ $esAdmin ? 'lg:col-span-2' : '' }} bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+                <h2 class="font-semibold text-slate-800 dark:text-slate-100">Ventas y compras de {{ $anio }}</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Diferencia:
+                    <span class="font-bold {{ $diferenciaAnio >= 0 ? 'text-emerald-600' : 'text-rose-600' }}">{{ $diferenciaAnio < 0 ? '-' : '' }}{{ $pesos(abs($diferenciaAnio)) }}</span></p>
             </div>
             <div class="relative w-full h-[280px]"><canvas id="graficaInicio"></canvas></div>
         </div>
 
         @if ($esAdmin)
-            @php $maxProv = max(1, (float) $topProveedores->max('total')); @endphp
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col">
-                <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Proveedores principales</h2>
-                <p class="text-xs text-slate-400 mt-0.5 mb-5">Por valor comprado en {{ $anio }}</p>
-                <div class="space-y-4 flex-1">
+            <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col">
+                <h2 class="font-semibold text-slate-800 dark:text-slate-100 mb-3">Proveedores con más compras</h2>
+                <ul class="divide-y divide-slate-100 dark:divide-slate-800 flex-1 text-sm">
                     @forelse ($topProveedores as $p)
-                        <div>
-                            <div class="flex items-center justify-between gap-3 text-sm mb-1.5">
-                                <span class="font-semibold text-slate-700 dark:text-slate-200 truncate">{{ $p->nombre }}</span>
-                                <span class="font-bold text-slate-800 dark:text-slate-100 shrink-0">{{ $pesos($p->total) }}</span>
-                            </div>
-                            <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-slate-600 dark:bg-slate-400 rounded-full" style="width: {{ round($p->total / $maxProv * 100) }}%"></div>
-                            </div>
-                            <p class="text-[11px] text-slate-400 mt-1">{{ $p->cantidad }} compra(s)</p>
-                        </div>
+                        <li class="py-2.5 flex items-center justify-between gap-3">
+                            <span class="text-slate-700 dark:text-slate-200 truncate">{{ $p->nombre }}</span>
+                            <span class="font-semibold text-slate-800 dark:text-slate-100 shrink-0">{{ $pesos($p->total) }}</span>
+                        </li>
                     @empty
-                        <p class="text-sm text-slate-400">Aún no hay compras en {{ $anio }}.</p>
+                        <li class="py-2.5 text-slate-400">Aún no hay compras este año.</li>
                     @endforelse
-                </div>
-                <a href="{{ route('admin.reportes.compras') }}" class="mt-5 text-xs font-bold text-red-600 hover:text-red-700">Ver reporte de compras →</a>
+                </ul>
+                <a href="{{ route('admin.reportes.compras') }}" class="mt-3 text-sm font-semibold text-red-600 hover:text-red-700">Ver reporte de compras</a>
             </div>
         @endif
     </div>
@@ -128,8 +84,8 @@
             data: {
                 labels: @json(array_column($ventasPorMes, 'mes')),
                 datasets: [
-                    { label: 'Ventas',  data: @json(array_column($ventasPorMes, 'total')),  backgroundColor: '#dc2626', borderRadius: 5, maxBarThickness: 22 },
-                    { label: 'Compras', data: @json(array_column($comprasPorMes, 'total')), backgroundColor: '#475569', borderRadius: 5, maxBarThickness: 22 },
+                    { label: 'Ventas',  data: @json(array_column($ventasPorMes, 'total')),  backgroundColor: '#dc2626', borderRadius: 4, maxBarThickness: 22 },
+                    { label: 'Compras', data: @json(array_column($comprasPorMes, 'total')), backgroundColor: '#94a3b8', borderRadius: 4, maxBarThickness: 22 },
                 ],
             },
             options: window.pmGrafica.opcionesBarras(true),
@@ -139,21 +95,42 @@
 
 @elseif ($esAsesor)
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de hoy', 'valor' => $pesos($ventasHoy['total']), 'detalle' => $ventasHoy['cantidad'] . ' venta(s) pagada(s)', 'color' => 'emerald', 'icono' => $iconos['dinero']])
-        @include('partials.tarjeta-dato', ['etiqueta' => 'Ventas de ' . ucfirst(now()->translatedFormat('F')), 'valor' => $pesos($ventasMes['total']), 'detalle' => $ventasMes['cantidad'] . ' venta(s) pagada(s)', 'color' => 'red', 'icono' => $iconos['barras']])
-        @include('partials.tarjeta-dato', ['etiqueta' => 'Pagos por verificar', 'valor' => $porVerificar, 'detalle' => 'comprobantes sin revisar', 'color' => 'sky', 'icono' => $iconos['reloj'], 'enlace' => route('admin.ventas', ['estado' => 'verificar'])])
+    @include('partials.cifras-inicio', ['cifras' => [
+        ['Ventas de hoy', $pesos($ventasHoy['total']), $contar($ventasHoy['cantidad'], 'venta', 'ventas'), route('admin.ventas')],
+        ['Ventas de ' . $mesTexto, $pesos($ventasMes['total']), $contar($ventasMes['cantidad'], 'venta', 'ventas'), route('admin.ventas')],
+        ['Pagos por verificar', $porVerificar, $porVerificar ? 'Revísalos hoy' : 'Al día', route('admin.ventas', ['estado' => 'verificar'])],
+    ]])
+
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden mb-6">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+            <h2 class="font-semibold text-slate-800 dark:text-slate-100">Pagos por verificar</h2>
+        </div>
+        @if ($listaPorVerificar->isEmpty())
+            <p class="px-5 py-6 text-sm text-slate-400">No hay comprobantes pendientes.</p>
+        @else
+            <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                @foreach ($listaPorVerificar as $v)
+                    <li class="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div>
+                            <p class="font-medium text-slate-800 dark:text-slate-100">{{ $v->usuario?->nombreCompleto() ?? 'Cliente' }} · {{ $pesos($v->total) }}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $v->numero_orden }} · enviado {{ $v->pago?->comprobante_subido_en?->diffForHumans() }}</p>
+                        </div>
+                        <a href="{{ route('admin.ventas.show', $v->id) }}" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition">Revisar</a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 
-    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Últimas ventas</h2>
-            <a href="{{ route('admin.ventas') }}" class="text-xs text-red-600 hover:text-red-700 font-bold">Ver todas →</a>
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h2 class="font-semibold text-slate-800 dark:text-slate-100">Últimas ventas</h2>
+            <a href="{{ route('admin.ventas') }}" class="text-sm text-red-600 hover:text-red-700 font-semibold">Ver todas</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
-                    <tr class="bg-slate-50 dark:bg-slate-800/40 text-left text-[11px] text-slate-400 uppercase tracking-wider">
+                    <tr class="bg-slate-50 dark:bg-slate-800/40 text-left text-xs text-slate-500">
                         <th class="px-6 py-3 font-semibold">Orden</th>
                         <th class="px-6 py-3 font-semibold">Cliente</th>
                         <th class="px-6 py-3 font-semibold">Fecha</th>
