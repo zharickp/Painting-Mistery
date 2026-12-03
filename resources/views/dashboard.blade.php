@@ -31,22 +31,38 @@
 
     @php
         $diferenciaAnio = $ventasAnio['total'] - $comprasAnio['total'];
-        $cifras = $esAdmin
-            ? [
-                ['Ventas de hoy', $pesos($ventasHoy['total']), $contar($ventasHoy['cantidad'], 'venta', 'ventas'), route('admin.ventas')],
-                ['Ventas de ' . $mesTexto, $pesos($ventasMes['total']), $contar($ventasMes['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
-                ['Ventas de ' . $anio, $pesos($ventasAnio['total']), $contar($ventasAnio['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
-                ['Compras de ' . $anio, $pesos($comprasAnio['total']), $contar($comprasAnio['cantidad'], 'compra', 'compras'), route('admin.reportes.compras')],
-            ]
-            : [
-                ['Ventas de ' . $mesTexto, $pesos($ventasMes['total']), $contar($ventasMes['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
-                ['Ventas de ' . $anio, $pesos($ventasAnio['total']), $contar($ventasAnio['cantidad'], 'venta', 'ventas'), route('admin.reportes')],
-                ['Compras de ' . $mesTexto, $pesos($comprasMes['total']), $contar($comprasMes['cantidad'], 'compra', 'compras'), route('admin.compras.index')],
-                ['Compras de ' . $anio, $pesos($comprasAnio['total']), $contar($comprasAnio['cantidad'], 'compra', 'compras'), route('admin.reportes.compras')],
-            ];
+        $filas = [
+            ['Ventas', 'venta', 'ventas', $ventasHoy, $ventasMes, $ventasAnio, route('admin.reportes')],
+            ['Compras', 'compra', 'compras', $comprasHoy, $comprasMes, $comprasAnio, route('admin.reportes.compras')],
+        ];
     @endphp
 
-    @include('partials.cifras-inicio', ['cifras' => $cifras])
+    {{-- Resumen: ventas y compras de hoy, del mes y del año --}}
+    <div class="mb-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-left text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                    <th class="px-5 py-3 font-medium"></th>
+                    <th class="px-5 py-3 font-medium text-right">Hoy</th>
+                    <th class="px-5 py-3 font-medium text-right">{{ ucfirst($mesTexto) }}</th>
+                    <th class="px-5 py-3 font-medium text-right">{{ $anio }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                @foreach ($filas as [$nombre, $uno, $varios, $hoy, $mes, $ano, $enlace])
+                    <tr>
+                        <td class="px-5 py-3.5"><a href="{{ $enlace }}" class="font-semibold text-slate-800 dark:text-slate-100 hover:text-red-600">{{ $nombre }}</a></td>
+                        @foreach ([$hoy, $mes, $ano] as $dato)
+                            <td class="px-5 py-3.5 text-right">
+                                <span class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ $pesos($dato['total']) }}</span>
+                                <span class="block text-xs text-slate-400">{{ $contar($dato['cantidad'], $uno, $varios) }}</span>
+                            </td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
 
     <div class="grid grid-cols-1 {{ $esAdmin ? 'lg:grid-cols-3' : '' }} gap-6 mb-6">
         <div class="{{ $esAdmin ? 'lg:col-span-2' : '' }} bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">

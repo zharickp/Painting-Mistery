@@ -41,6 +41,8 @@ class DashboardController extends Controller
 
         if ($esAdmin || $esGerente) {
             $datos += [
+                'ventasHoy'     => E::ventasEntre(today(), today()->endOfDay()),
+                'comprasHoy'    => E::comprasEntre(today(), today()->endOfDay()),
                 'ventasMes'     => E::ventasEntre(now()->startOfMonth(), now()->endOfMonth()),
                 'ventasAnio'    => E::ventasEntre(now()->startOfYear(), now()->endOfYear()),
                 'comprasMes'    => E::comprasEntre(now()->startOfMonth(), now()->endOfMonth()),
@@ -53,7 +55,6 @@ class DashboardController extends Controller
 
         if ($esAdmin) {
             $datos += [
-                'ventasHoy'      => E::ventasEntre(today(), today()->endOfDay()),
                 'topProveedores' => E::proveedoresPrincipales($anio, 4),
             ];
         }
