@@ -50,7 +50,7 @@ class ProductoController extends Controller
             'imagen'                     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'imagenes.*'                 => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'grupos_color.*.nombre'      => 'nullable|string|max:40',
-            'grupos_color.*.hex'         => 'nullable|string|max:7',
+            'grupos_color.*.hex'         => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'grupos_color.*.archivos.*'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
         ]);
 
@@ -269,10 +269,10 @@ class ProductoController extends Controller
             'imagen'                     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'imagenes.*'                 => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'grupos_color.*.nombre'      => 'nullable|string|max:40',
-            'grupos_color.*.hex'         => 'nullable|string|max:7',
+            'grupos_color.*.hex'         => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'grupos_color.*.archivos.*'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'colores_existentes.*.nombre' => 'nullable|string|max:40',
-            'colores_existentes.*.hex'    => 'nullable|string|max:7',
+            'colores_existentes.*.hex'    => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'fotos_color.*.*'            => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'orden_imagenes.*'           => 'nullable|exists:producto_imagen,id',
             'imagen_portada'             => 'nullable|exists:producto_imagen,id',

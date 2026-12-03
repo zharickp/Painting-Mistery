@@ -48,7 +48,14 @@ class OrdenEstadoService
             return false;
         }
 
-        DB::transaction(function () use ($venta, $actor, $metodoPagoId) {
+        $hecho = DB::transaction(function () use (&$venta, $actor, $metodoPagoId) {
+            // Se bloquea la venta y se vuelve a leer: si al mismo tiempo alguien
+            // la canceló (el cliente, otro asesor o el vencimiento de 24 h),
+            // no se aprueba encima.
+            if (! $this->bloquear($venta, 'pendiente')) {
+                return false;
+            }
+
             $pago = $venta->pagos()->where('estado', 'pendiente')->latest('id')->first();
 
             if (! $pago) {
@@ -90,7 +97,13 @@ class OrdenEstadoService
                 ->update(['estado' => 'confirmada', 'updated_at' => now()]);
 
             VentaHistorial::registrar($venta, 'aprobado', 'Pago aprobado', $actor);
+
+            return true;
         });
+
+        if (! $hecho) {
+            return false;
+        }
 
         $this->auditar($venta, 'pendiente', 'pagada', $origen, $actor, null);
 
@@ -105,9 +118,14 @@ class OrdenEstadoService
             return false;
         }
 
-        $anterior = $venta->estado;
+        $anterior = DB::transaction(function () use (&$venta, $actor, $motivo) {
+            // Se bloquea la venta y se vuelve a leer: así dos cancelaciones al
+            // mismo tiempo no devuelven dos veces las unidades al inventario.
+            if (! $this->bloquear($venta, 'pendiente', 'pagada')) {
+                return null;
+            }
+            $anterior = $venta->estado;
 
-        DB::transaction(function () use ($venta, $actor, $motivo) {
             // Un pago que seguía pendiente queda rechazado.
             $venta->pagos()->where('estado', 'pendiente')->update([
                 'estado'     => 'rechazado',
@@ -131,7 +149,13 @@ class OrdenEstadoService
                 ->update(['estado' => 'cancelada', 'updated_at' => now()]);
 
             VentaHistorial::registrar($venta, 'cancelada', 'Venta cancelada' . ($motivo ? ": {$motivo}" : ''), $actor);
+
+            return $anterior;
         });
+
+        if ($anterior === null) {
+            return false;
+        }
 
         $this->auditar($venta, $anterior, 'cancelada', $origen, $actor, $motivo);
 
@@ -151,10 +175,15 @@ class OrdenEstadoService
         }
 
         $nombre = $venta->numero_orden . '-' . now()->format('YmdHis') . '-' . Str::lower(Str::random(6))
-            . '.' . strtolower($archivo->getClientOriginalExtension() ?: $archivo->extension());
+            . '.' . str_replace('jpeg', 'jpg', $archivo->guessExtension() ?: 'jpg');
         $ruta = $archivo->storeAs(Pago::CARPETA_COMPROBANTES, $nombre, ['disk' => 'comprobantes']);
 
-        $pago = DB::transaction(function () use ($venta, $ruta, $cliente) {
+        $pago = DB::transaction(function () use (&$venta, $ruta, $cliente) {
+            if (! $this->bloquear($venta, 'pendiente')) {
+                @unlink(storage_path('app/' . $ruta));
+                throw new DomainException('Esta compra ya no está pendiente de pago.');
+            }
+
             $anterior = $venta->pagos()->latest('id')->first();
             $pago     = $anterior && $anterior->estado === 'pendiente' ? $anterior : null;
             $reemplaza = $pago?->tieneComprobante();
@@ -202,13 +231,13 @@ class OrdenEstadoService
      */
     public function rechazarPago(Venta $venta, Usuario $actor, string $motivo): void
     {
-        $pago = $venta->pago()->first();
+        DB::transaction(function () use (&$venta, $actor, $motivo) {
+            $pago = $this->bloquear($venta, 'pendiente') ? $venta->pago()->first() : null;
 
-        if ($venta->estado !== 'pendiente' || ! $pago?->esperandoRevision()) {
-            throw new DomainException('Esta venta no tiene un comprobante esperando revisión.');
-        }
+            if (! $pago?->esperandoRevision()) {
+                throw new DomainException('Esta venta no tiene un comprobante esperando revisión.');
+            }
 
-        DB::transaction(function () use ($venta, $pago, $actor, $motivo) {
             $pago->update([
                 'estado'         => 'rechazado',
                 'revisado_por'   => $actor->id,
@@ -228,6 +257,18 @@ class OrdenEstadoService
             'valores_anteriores' => ['pago' => 'pendiente'],
             'valores_nuevos'     => ['pago' => 'rechazado', 'motivo' => $motivo],
         ]);
+    }
+
+    /**
+     * Bloquea la fila de la venta hasta que termine la transacción y la vuelve a
+     * leer. Devuelve false si ya no está en uno de los estados indicados.
+     */
+    private function bloquear(Venta &$venta, string ...$estados): bool
+    {
+        Venta::whereKey($venta->id)->lockForUpdate()->first();
+        $venta = Venta::with('detalleProductos.producto.inventario')->findOrFail($venta->id);
+
+        return in_array($venta->estado, $estados, true);
     }
 
     /**

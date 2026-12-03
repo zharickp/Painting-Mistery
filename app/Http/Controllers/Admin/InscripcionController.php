@@ -8,6 +8,7 @@ use App\Models\CursoFecha;
 use App\Models\Inscripcion;
 use App\Services\OrdenEstadoService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -84,10 +85,21 @@ class InscripcionController extends Controller
             'curso_fecha_id.exists' => 'Elige una fecha de este curso que aún no haya empezado.',
         ]);
 
-        // Si se pasa a otra fecha, esa fecha debe tener cupo.
-        if ((int) $request->curso_fecha_id !== (int) $inscripcion->curso_fecha_id && $request->estado !== 'cancelada') {
-            $libres = CursoFecha::find($request->curso_fecha_id)?->cuposLibres();
-            if ($libres !== null && $libres <= 0) {
+        // Si se pasa a otra fecha, esa fecha debe tener cupo. La fecha se bloquea
+        // mientras se revisa y se guarda, igual que cuando se inscribe un cliente.
+        $cambiaFecha = (int) $request->curso_fecha_id !== (int) $inscripcion->curso_fecha_id && $request->estado !== 'cancelada';
+        if ($cambiaFecha) {
+            $sinCupo = DB::transaction(function () use ($request, $inscripcion) {
+                $libres = CursoFecha::whereKey($request->curso_fecha_id)->lockForUpdate()->first()?->cuposLibres();
+                if ($libres !== null && $libres <= 0) {
+                    return true;
+                }
+                $inscripcion->update(['curso_fecha_id' => $request->curso_fecha_id]);
+
+                return false;
+            });
+
+            if ($sinCupo) {
                 return back()->withErrors(['curso_fecha_id' => 'Esa fecha ya no tiene cupos libres.']);
             }
         }

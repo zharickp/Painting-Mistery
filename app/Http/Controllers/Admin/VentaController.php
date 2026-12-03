@@ -74,7 +74,9 @@ class VentaController extends Controller
         }
 
         try {
-            $svc->confirmarPago($venta, auth()->user(), 'panel administrativo');
+            if (! $svc->confirmarPago($venta, auth()->user(), 'panel administrativo')) {
+                return back()->with('error', 'No se aprobó: la venta cambió de estado mientras tanto.');
+            }
         } catch (StockInsuficienteException $e) {
             return back()->with('error', 'No se puede aprobar: ' . $e->getMessage());
         }

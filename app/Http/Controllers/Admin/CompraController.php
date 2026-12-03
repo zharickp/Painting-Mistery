@@ -136,7 +136,12 @@ class CompraController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($compra, $data) {
+            $anulada = DB::transaction(function () use ($compra, $data) {
+                // Se bloquea y se vuelve a revisar: un doble clic no resta dos veces.
+                if (Compra::whereKey($compra->id)->lockForUpdate()->value('estado') === 'anulada') {
+                    return false;
+                }
+
                 $compra->load('detalles');
                 $cantidades = [];
                 foreach ($compra->detalles as $d) {
@@ -151,9 +156,15 @@ class CompraController extends Controller
                     'anulada_por'      => auth()->id(),
                     'motivo_anulacion' => $data['motivo'],
                 ]);
+
+                return true;
             });
         } catch (StockInsuficienteException $e) {
             return back()->with('error', 'No se puede anular: parte de esa mercancía ya se vendió. ' . $e->getMessage());
+        }
+
+        if (! $anulada) {
+            return back()->with('error', 'Esta compra ya estaba anulada.');
         }
 
         return back()->with('success', "Compra #{$compra->id} anulada. Sus unidades se restaron del inventario.");

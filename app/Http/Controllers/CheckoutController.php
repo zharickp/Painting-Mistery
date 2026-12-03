@@ -105,6 +105,12 @@ class CheckoutController extends Controller
 
         try {
             $venta = DB::transaction(function () use ($carrito, $detalles, $total, $data) {
+                // Doble clic en "Continuar": el segundo envío espera aquí y, como el
+                // carrito ya quedó finalizado, no crea un segundo pedido.
+                if (Carrito::whereKey($carrito->id)->lockForUpdate()->value('estado') !== 'activo') {
+                    return null;
+                }
+
                 // Se aparta el stock antes de crear la orden. Las filas del inventario
                 // quedan bloqueadas mientras tanto: si otra persona compró las últimas
                 // unidades en este momento, aquí se detiene y no se crea nada.
@@ -165,6 +171,10 @@ class CheckoutController extends Controller
         } catch (\Throwable $e) {
             Log::error('Checkout falló: ' . $e->getMessage());
             return back()->with('error', 'No se pudo crear la compra. Inténtalo de nuevo.')->withInput();
+        }
+
+        if (! $venta) {
+            return redirect()->route('mi-cuenta.pedidos')->with('success', 'Tu pedido ya se había enviado.');
         }
 
         AuditoriaService::registrar([
