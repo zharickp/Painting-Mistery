@@ -7,6 +7,7 @@ use App\Mail\ResetPasswordCodeMail;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -43,9 +44,17 @@ class ForgotPasswordController extends Controller
                 'vencimiento_codigo'   => now()->addMinutes(15),
             ]);
             RateLimiter::clear($this->llaveCodigo($usuario->correo));
-            Mail::to($usuario->correo)->send(
-                new ResetPasswordCodeMail($code, $usuario->primer_nombre)
-            );
+
+            try {
+                Mail::to($usuario->correo)->send(
+                    new ResetPasswordCodeMail($code, $usuario->primer_nombre)
+                );
+            } catch (\Throwable $e) {
+                Log::error('No se pudo enviar el código para cambiar la contraseña: ' . $e->getMessage());
+                $usuario->update(['codigo_verificacion' => null, 'vencimiento_codigo' => null]);
+
+                return back()->withInput()->withErrors(['correo' => 'No pudimos enviar el código. Intenta más tarde.']);
+            }
         }
 
         $request->session()->put('reset_email', $request->correo);
