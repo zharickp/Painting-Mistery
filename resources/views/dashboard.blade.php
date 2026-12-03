@@ -42,19 +42,19 @@
         <table class="w-full text-sm">
             <thead>
                 <tr class="text-left text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                    <th class="px-5 py-3 font-medium"></th>
-                    <th class="px-5 py-3 font-medium text-right">Hoy</th>
-                    <th class="px-5 py-3 font-medium text-right">{{ ucfirst($mesTexto) }}</th>
-                    <th class="px-5 py-3 font-medium text-right">{{ $anio }}</th>
+                    <th class="px-3 sm:px-5 py-3 font-medium"></th>
+                    <th class="px-3 sm:px-5 py-3 font-medium text-right">Hoy</th>
+                    <th class="px-3 sm:px-5 py-3 font-medium text-right">{{ ucfirst($mesTexto) }}</th>
+                    <th class="px-3 sm:px-5 py-3 font-medium text-right">{{ $anio }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 @foreach ($filas as [$nombre, $uno, $varios, $hoy, $mes, $ano, $enlace])
                     <tr>
-                        <td class="px-5 py-3.5"><a href="{{ $enlace }}" class="font-semibold text-slate-800 dark:text-slate-100 hover:text-red-600">{{ $nombre }}</a></td>
+                        <td class="px-3 sm:px-5 py-3.5"><a href="{{ $enlace }}" class="font-semibold text-slate-800 dark:text-slate-100 hover:text-red-600">{{ $nombre }}</a></td>
                         @foreach ([$hoy, $mes, $ano] as $dato)
-                            <td class="px-5 py-3.5 text-right">
-                                <span class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ $pesos($dato['total']) }}</span>
+                            <td class="px-3 sm:px-5 py-3.5 text-right whitespace-nowrap">
+                                <span class="text-sm sm:text-lg font-bold text-slate-800 dark:text-slate-100">{{ $pesos($dato['total']) }}</span>
                                 <span class="block text-xs text-slate-400">{{ $contar($dato['cantidad'], $uno, $varios) }}</span>
                             </td>
                         @endforeach
@@ -157,8 +157,8 @@
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse ($ventasRecientes as $venta)
                         <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                            <td class="px-6 py-3.5"><a href="{{ route('admin.ventas.show', $venta->id) }}" class="font-mono text-xs text-slate-600 dark:text-slate-300 hover:text-red-600">{{ $venta->numero_orden }}</a></td>
-                            <td class="px-6 py-3.5 font-medium text-slate-800 dark:text-slate-100">{{ $venta->usuario->primer_nombre ?? '—' }} {{ $venta->usuario->primer_apellido ?? '' }}</td>
+                            <td class="px-6 py-3.5 whitespace-nowrap"><a href="{{ route('admin.ventas.show', $venta->id) }}" class="font-mono text-xs text-slate-600 dark:text-slate-300 hover:text-red-600">{{ $venta->numero_orden }}</a></td>
+                            <td class="px-6 py-3.5 whitespace-nowrap font-medium text-slate-800 dark:text-slate-100">{{ $venta->usuario->primer_nombre ?? '—' }} {{ $venta->usuario->primer_apellido ?? '' }}</td>
                             <td class="px-6 py-3.5 text-slate-500 dark:text-slate-400 text-xs">{{ \Carbon\Carbon::parse($venta->fecha)->format('d/m/Y') }}</td>
                             <td class="px-6 py-3.5 text-center">@include('partials.estado-orden', ['venta' => $venta])</td>
                             <td class="px-6 py-3.5 text-right font-black text-slate-800 dark:text-slate-100">{{ $pesos($venta->total) }}</td>
