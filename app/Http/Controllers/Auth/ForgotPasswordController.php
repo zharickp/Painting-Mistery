@@ -49,42 +49,49 @@ class ForgotPasswordController extends Controller
         }
 
         $request->session()->put('reset_email', $request->correo);
+        $request->session()->forget('reset_verificado');
 
         return redirect()->route('password.reset')
             ->with('success', 'Si ese correo está registrado, recibirás un código en minutos.');
     }
 
+    /**
+     * Recuperar contraseña en dos pasos:
+     *   1. El usuario escribe el código que le llegó al correo (verificarCodigo).
+     *   2. Con el código ya verificado, elige la nueva contraseña (reset).
+     */
     public function showResetForm(Request $request): View|RedirectResponse
     {
-        if (! $request->session()->has('reset_email')) {
+        $correo = $request->session()->get('reset_email');
+        if (! $correo) {
             return redirect()->route('password.request');
         }
 
-        return view('auth.reset-password');
+        return view('auth.reset-password', [
+            'correo'     => $correo,
+            'verificado' => $this->codigoVerificado($request) !== null,
+        ]);
     }
 
-    public function reset(Request $request): RedirectResponse
+    public function verificarCodigo(Request $request): RedirectResponse
     {
-        $request->validate([
-            'code'     => ['required', 'string', 'size:6'],
-            'password' => ['required', 'confirmed',
-                Password::min(8)->mixedCase()->numbers()->symbols()
-            ],
+        $request->validate(['code' => ['required', 'string', 'size:6']], [
+            'code.required' => 'Escribe el código que te llegó al correo.',
+            'code.size'     => 'El código tiene 6 números.',
         ]);
 
-        $correo  = $request->session()->get('reset_email');
-        $usuario = Usuario::where('correo', $correo)->first();
+        $usuario = Usuario::where('correo', $request->session()->get('reset_email'))->first();
 
         if (! $usuario || ! $usuario->codigo_verificacion) {
             return back()->withErrors(['code' => 'Solicitud inválida. Vuelve a intentarlo.']);
         }
 
         if (now()->isAfter($usuario->vencimiento_codigo)) {
-            return back()->withErrors(['code' => 'El código ha expirado. Solicita uno nuevo.']);
+            return back()->withErrors(['code' => 'El código venció. Solicita uno nuevo.']);
         }
 
         // Con 5 intentos fallidos el código se anula y hay que pedir uno nuevo.
-        if ($request->code !== $usuario->codigo_verificacion) {
+        if (! hash_equals((string) $usuario->codigo_verificacion, $request->code)) {
             $llave = $this->llaveCodigo($usuario->correo);
             RateLimiter::hit($llave, 900);
 
@@ -95,20 +102,59 @@ class ForgotPasswordController extends Controller
                 return back()->withErrors(['code' => 'Escribiste mal el código varias veces y se anuló. Solicita uno nuevo.']);
             }
 
-            return back()->withErrors(['code' => 'El código ingresado no es correcto.']);
+            return back()->withErrors(['code' => 'El código no es correcto.']);
         }
 
         RateLimiter::clear($this->llaveCodigo($usuario->correo));
-        $usuario->update([
-            'password'          => $request->password,
-            'codigo_verificacion' => null,
-            'vencimiento_codigo'   => null,
+        $request->session()->put('reset_verificado', $usuario->correo);
+
+        return redirect()->route('password.reset');
+    }
+
+    public function reset(Request $request): RedirectResponse
+    {
+        $usuario = $this->codigoVerificado($request);
+        if (! $usuario) {
+            $request->session()->forget('reset_verificado');
+
+            return redirect()->route('password.reset')->withErrors(['code' => 'Primero verifica el código.']);
+        }
+
+        $request->validate([
+            'password' => ['required', 'confirmed',
+                Password::min(8)->mixedCase()->numbers()->symbols()
+            ],
         ]);
 
-        $request->session()->forget('reset_email');
+        $usuario->update([
+            'password'            => $request->password,
+            'codigo_verificacion' => null,
+            'vencimiento_codigo'  => null,
+        ]);
+
+        $request->session()->forget(['reset_email', 'reset_verificado']);
 
         return redirect()->route('login')
-            ->with('success', 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.');
+            ->with('success', 'Contraseña actualizada. Ya puedes iniciar sesión.');
+    }
+
+    /**
+     * Usuario cuyo código ya se verificó en esta sesión y sigue vigente
+     * (el código se borra al cambiar la contraseña y vence a los 15 minutos).
+     */
+    private function codigoVerificado(Request $request): ?Usuario
+    {
+        $correo = $request->session()->get('reset_verificado');
+        if (! $correo || $correo !== $request->session()->get('reset_email')) {
+            return null;
+        }
+
+        $usuario = Usuario::where('correo', $correo)->first();
+        if (! $usuario?->codigo_verificacion || now()->isAfter($usuario->vencimiento_codigo)) {
+            return null;
+        }
+
+        return $usuario;
     }
 
     /** Llave para contar los intentos fallidos del código de un correo. */

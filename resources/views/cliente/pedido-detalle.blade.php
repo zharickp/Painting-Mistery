@@ -68,7 +68,7 @@
                 <a href="{{ route('checkout.pago', $venta->numero_orden) }}"
                    class="text-xs font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">{{ $enRevision ? 'Cambiar comprobante' : 'Subir comprobante' }}</a>
                 @endif
-                <form method="POST" action="{{ route('mi-cuenta.pedido.cancelar', $venta->id) }}" onsubmit="return confirm('¿Cancelar esta compra? Seguirá apareciendo en tu historial como cancelada.')">
+                <form method="POST" action="{{ route('mi-cuenta.pedido.cancelar', $venta->id) }}" data-confirmar="¿Cancelar esta compra? Seguirá apareciendo en tu historial como cancelada." data-boton="Cancelar compra">
                     @csrf
                     <button class="text-xs font-bold text-rose-700 hover:text-rose-800 border border-rose-200 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition">Cancelar compra</button>
                 </form>

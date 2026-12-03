@@ -124,6 +124,7 @@
                                 <textarea id="cMensaje" rows="4" placeholder="Cuéntanos..."
                                           class="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-red-400 transition resize-none"></textarea>
                             </div>
+                            <p id="cError" class="hidden text-sm text-rose-600">Escribe al menos tu nombre y tu mensaje.</p>
                             <button onclick="enviarContacto()"
                                     class="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold py-3 rounded-lg text-sm transition">
                                 <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -193,8 +194,8 @@
         const telefono = document.getElementById('cTelefono').value.trim();
         const mensaje  = document.getElementById('cMensaje').value.trim();
 
+        document.getElementById('cError').classList.toggle('hidden', !!(nombre && mensaje));
         if (!nombre || !mensaje) {
-            alert('Por favor completa al menos tu nombre y tu mensaje.');
             return;
         }
 

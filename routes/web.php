@@ -62,6 +62,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/forgot-password', [ForgotPasswordController::class, 'sendCode'])->name('password.sendCode');
 
     Route::get('/reset-password',   [ForgotPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password/verificar', [ForgotPasswordController::class, 'verificarCodigo'])->name('password.verify');
     Route::post('/reset-password',  [ForgotPasswordController::class, 'reset'])->name('password.update');
 });
 

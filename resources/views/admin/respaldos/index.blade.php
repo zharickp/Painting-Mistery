@@ -28,7 +28,7 @@
             Volver
         </a>
         <form method="POST" action="{{ route('admin.respaldos.store') }}"
-              onsubmit="return confirm('¿Generar ahora una nueva copia de seguridad?');">
+              data-confirmar="¿Generar una copia de seguridad ahora?" data-boton="Generar">
             @csrf
             <button type="submit"
                     class="px-4 py-2 text-sm rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center gap-2 shadow-md shadow-red-900/20 transition">
@@ -160,7 +160,7 @@
                             </svg>
                         </a>
                         <form method="POST" action="{{ route('admin.respaldos.restaurar', $copia['nombre']) }}" class="inline"
-                              onsubmit="return confirm('¿Restaurar esta copia?\n\nLa base de datos volverá a como estaba el {{ $copia['fecha']->format('d/m/Y \a \l\a\s H:i') }}. Lo que se haya registrado después se perderá.\n\nAntes se guardará una copia del estado actual, por si necesitas deshacerlo. Al terminar tendrás que iniciar sesión de nuevo.');">
+                              data-boton="Restaurar" data-confirmar="¿Restaurar esta copia?&#10;&#10;La base de datos volverá a como estaba el {{ $copia['fecha']->format('d/m/Y \a \l\a\s H:i') }}. Lo que se registró después se pierde.&#10;&#10;Antes se guarda una copia del estado actual. Al terminar tendrás que iniciar sesión de nuevo.">
                             @csrf
                             <button type="submit"
                                     class="px-3 py-2 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold transition" title="Aplicar esta copia al sistema">
@@ -168,7 +168,7 @@
                             </button>
                         </form>
                         <form method="POST" action="{{ route('admin.respaldos.destroy', $copia['nombre']) }}"
-                              onsubmit="return confirm('¿Eliminar esta copia de seguridad?');" class="inline">
+                              data-confirmar="¿Eliminar esta copia de seguridad?" data-boton="Eliminar" class="inline">
                             @csrf
                             @method('DELETE')
                             <button type="submit"

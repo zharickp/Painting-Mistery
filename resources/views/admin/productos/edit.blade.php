@@ -228,7 +228,7 @@ function quitarTarjetaColor(tarjeta) {
 }
 
 async function eliminarFoto(boton, url) {
-    if (!confirm('¿Eliminar esta foto? Se borra de inmediato.')) return;
+    if (!(await pmConfirmar('¿Eliminar esta foto?', 'Eliminar'))) return;
     const card = boton.closest('.foto-card');
     const grupo = boton.closest('.grupo-fotos');
     boton.disabled = true;
@@ -253,7 +253,7 @@ async function eliminarFoto(boton, url) {
 
 async function eliminarColor(boton, url, nombre, cantidad) {
     const detalle = cantidad > 0 ? ` y sus ${cantidad} foto(s)` : '';
-    if (!confirm(`¿Eliminar el color "${nombre}"${detalle}? Se borra de inmediato.`)) return;
+    if (!(await pmConfirmar(`¿Eliminar el color "${nombre}"${detalle}?`, 'Eliminar'))) return;
     const tarjeta = boton.closest('.tarjeta-color');
     boton.disabled = true;
     tarjeta.classList.add('opacity-40');

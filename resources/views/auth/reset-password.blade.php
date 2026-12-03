@@ -13,14 +13,18 @@
                           d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                 </svg>
             </div>
-            <h2 class="text-xl font-bold text-white">Nueva contraseña</h2>
+            <h2 class="text-xl font-bold text-white">{{ $verificado ? 'Nueva contraseña' : 'Verifica el código' }}</h2>
         </div>
 
         <div class="p-6 sm:p-8">
 
 
             <p class="text-gray-500 text-sm mb-6 text-center">
-                Ingresa el código que enviamos a tu correo y elige una nueva contraseña.
+                @if ($verificado)
+                    Código verificado. Ahora elige tu nueva contraseña.
+                @else
+                    Escribe el código que enviamos a tu correo.
+                @endif
             </p>
 
             @if ($errors->any())
@@ -31,14 +35,29 @@
                 </div>
             @endif
 
+            @if (! $verificado)
+            <form method="POST" action="{{ route('password.verify') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label for="code" class="block text-sm font-medium text-gray-700 mb-1">Código recibido</label>
+                    <input id="code" name="code" type="text" inputmode="numeric" maxlength="6" required autofocus
+                           class="block w-full px-4 py-3 text-center text-2xl font-mono tracking-widest border border-gray-300 rounded-md focus:outline-none focus:ring-red-500 focus:border-red-500"
+                           placeholder="000000" autocomplete="one-time-code">
+                </div>
+                <button type="submit"
+                        class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-md transition text-sm">
+                    Verificar código
+                </button>
+            </form>
+            @else
             <form method="POST" action="{{ route('password.update') }}" class="space-y-4" id="resetForm">
                 @csrf
 
+                {{-- El correo va aquí para que el navegador guarde la contraseña con el correo y no con el código. --}}
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Código recibido</label>
-                    <input name="code" type="text" maxlength="6" required
-                           class="block w-full px-4 py-3 text-center text-2xl font-mono tracking-widest border border-gray-300 rounded-md focus:outline-none focus:ring-red-500 focus:border-red-500"
-                           placeholder="000000" autocomplete="off">
+                    <label for="correo" class="block text-sm font-medium text-gray-700 mb-1">Correo</label>
+                    <input id="correo" name="correo" type="email" value="{{ $correo }}" readonly autocomplete="username"
+                           class="block w-full px-3 py-3 border border-gray-200 bg-gray-50 text-gray-600 rounded-md sm:text-sm">
                 </div>
 
                 <div>
@@ -82,6 +101,7 @@
                     Actualizar contraseña
                 </button>
             </form>
+            @endif
 
             <div class="mt-4 text-center">
                 <a href="{{ route('password.request') }}" class="text-sm text-red-600 hover:text-red-700 font-medium">

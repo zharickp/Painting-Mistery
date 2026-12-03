@@ -56,7 +56,7 @@
                                 Editar
                             </a>
                             <form method="POST" action="{{ route('admin.tipo-iva.toggle', $tipo) }}"
-                                  onsubmit="return confirm('{{ $tipo->estado ? '¿Desactivar este tipo de IVA? No aparecerá para nuevos productos (los existentes lo conservan).' : '¿Activar este tipo de IVA?' }}')">
+                                  data-confirmar="{{ $tipo->estado ? '¿Desactivar este tipo de IVA? Los productos que ya lo tienen lo conservan.' : '¿Activar este tipo de IVA?' }}" data-boton="{{ $tipo->estado ? 'Desactivar' : 'Activar' }}">
                                 @csrf
                                 <button class="px-3 py-1 text-xs rounded-md font-medium transition {{ $tipo->estado ? 'bg-amber-50 hover:bg-amber-100 text-amber-700' : 'bg-green-50 hover:bg-green-100 text-green-700' }}">
                                     {{ $tipo->estado ? 'Desactivar' : 'Activar' }}

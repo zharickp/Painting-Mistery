@@ -104,7 +104,7 @@
                                 <p class="text-xs text-gray-500 pt-2">Antes de aprobar, revisa que el pago sí llegó.</p>
                                 <div class="flex flex-wrap gap-2 pt-1">
                                     <form method="POST" action="{{ route('admin.ventas.aprobar-pago', $venta->id) }}"
-                                          onsubmit="return confirm('¿Aprobar este pago?')">
+                                          data-confirmar="¿Aprobar este pago?" data-boton="Aprobar">
                                         @csrf
                                         <button class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">Aprobar pago</button>
                                     </form>
@@ -152,7 +152,7 @@
             <h2 class="text-sm font-bold text-rose-700 mb-1">Cancelar venta</h2>
             <p class="text-xs text-gray-500 mb-3">@if($venta->estado === 'pagada')Las unidades vuelven al inventario.@endif</p>
             <form method="POST" action="{{ route('admin.ventas.cancelar', $venta->id) }}" class="flex flex-col sm:flex-row gap-3"
-                  onsubmit="return confirm('¿Cancelar esta venta? Queda registrado en la auditoría.')">
+                  data-confirmar="¿Cancelar esta venta?" data-boton="Cancelar venta">
                 @csrf
                 <input type="text" name="motivo" required minlength="3" maxlength="255" placeholder="Motivo de la cancelación"
                        class="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-rose-400">

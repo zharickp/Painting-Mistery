@@ -108,7 +108,7 @@
         @forelse($curso->fechas as $f)
             <li class="flex items-center justify-between py-2 text-sm">
                 <span class="{{ $f->fecha->isPast() && ! $f->fecha->isToday() ? 'text-gray-400 line-through' : 'text-gray-700' }}">{{ $f->etiqueta() }}</span>
-                <form method="POST" action="{{ route('admin.cursos.fechas.destroy', $f) }}" onsubmit="return confirm('¿Retirar esta fecha?')">
+                <form method="POST" action="{{ route('admin.cursos.fechas.destroy', $f) }}" data-confirmar="¿Retirar esta fecha?" data-boton="Retirar">
                     @csrf @method('DELETE')
                     <button class="text-xs text-red-600 hover:text-red-700 font-medium">Quitar</button>
                 </form>

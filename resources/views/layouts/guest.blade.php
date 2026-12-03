@@ -111,5 +111,6 @@
 <body class="antialiased">
     @yield('content')
     @include('partials.aviso')
+@include('partials.confirmar')
 </body>
 </html>
